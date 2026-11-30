@@ -56,6 +56,11 @@ INSERT INTO shifts (store_id, employee_id, open_time, close_time) VALUES
     (3, 6, NOW() - INTERVAL '5 hours', NULL),
     (4, 7, NOW() - INTERVAL '8 hours', NULL);
 
+-- 7. Позиции чека 
+INSERT INTO receipt_items (receipt_id, product_id, quantity, price_at_sale) VALUES 
+(1, 1, 2, 45.50), -- 2 хлеба
+(1, 2, 1, 80.00); -- 1 молоко
+
 -- 6. Чеки
 INSERT INTO receipts (shift_id, customer_id, created_at, total_amount) VALUES
     (1, 1, NOW() - INTERVAL '2 days', 125.50),
