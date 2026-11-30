@@ -18,7 +18,7 @@
 
 3. **products (Товары)**
    * Назначение: Каталог товаров с ценами.
-   * Ключевые атрибуты: `product_id` (PK), `sku` (UNIQUE, артикул), `name` (NOT NULL), `price`, `category_id` (FK).
+   * Ключевые атрибуты: `product_id` (PK), `sku` (UNIQUE, артикул), `name` (NOT NULL), `price`.
    * Обоснование типов: `NUMERIC(10,2)` выбран для точного хранения денежных сумм без потери копеек.
 
 4. **customers (Клиенты)**
@@ -47,9 +47,9 @@
     * Обоснование типов:`TEXT` для поля `reason` позволяет хранить причину возврата, `NUMERIC(10,2)` для `refund_amount` строгая типизация денег,  `CHECK > 0` защищает от случайного ввода отрицательной суммы возврата.
 
 ### Классификация атрибутов:
-* Обязательные: `stores.address`, `employees.full_name`, `categories.name`, `products.sku`, `products.name`, `products.price`, `receipts.total_amount`, `receipt_items.quantity`, `receipt_items.price_at_sale`. Без них система не сможет корректно работать.
-* Уникальные: `categories.name`, `products.sku`, `customers.phone`.
-* Ссылочные: `employees.store_id`, `products.category_id`, `shifts.store_id`, `shifts.employee_id`, `receipts.shift_id`, `receipts.customer_id`, `receipt_items.receipt_id`, `receipt_items.product_id`, `payments.receipt_id`, `returns.receipt_id`.
+* Обязательные: `stores.address`, `employees.full_name`, `products.sku`, `products.name`, `products.price`, `receipts.total_amount`. Без них система не сможет корректно работать.
+* Уникальные: `products.sku`, `customers.phone`.
+* Ссылочные: `employees.store_id`, `shifts.store_id`, `shifts.employee_id`, `receipts.shift_id`, `receipts.customer_id`, `payments.receipt_id`, `returns.receipt_id`.
   
 ## 3. Карта данных
 
@@ -66,7 +66,7 @@
 ## 4. Классификация данных 
 - Персональные данные: Номера телефонов клиентов (`customers.phone`), ФИО сотрудников (`employees.full_name`). 
 - Коммерческая тайна: Себестоимость и цены товаров (`products.price`), суммы (`receipts.total_amount`). 
-- Открытые данные: Адреса магазинов (`stores.address`), названия категорий (`categories.name`), названия товаров (`products.name`).
+- Открытые данные: Адреса магазинов (`stores.address`), названия товаров (`products.name`).
 
 ## 5. Реализация DDL-скрипта
 DDL-скрипт, создающий данную структуру с ограничениями (PK, FK, NOT NULL, UNIQUE, CHECK) и B-tree индексами для ускорения поиска (по датам чеков и категориям товаров), реализован в файле `sql/schema.sql`.
