@@ -56,8 +56,16 @@ CREATE TABLE shifts (
     close_time  TIMESTAMP,
     CONSTRAINT chk_shift_times CHECK (close_time IS NULL OR close_time > open_time)
 );
+-- 6. Позиции чека
+CREATE TABLE receipt_items (
+    item_id BIGSERIAL PRIMARY KEY,
+    receipt_id BIGINT REFERENCES receipts(receipt_id) ON DELETE CASCADE,
+    product_id INT REFERENCES products(product_id),
+    quantity INT NOT NULL CHECK (quantity > 0),
+    price_at_sale NUMERIC(10,2) NOT NULL CHECK (price_at_sale >= 0)
+);
 
--- 6. Чеки
+-- 7. Чеки
 CREATE TABLE receipts (
     receipt_id   BIGSERIAL PRIMARY KEY,
     shift_id     INT            NOT NULL REFERENCES shifts(shift_id),
@@ -66,7 +74,7 @@ CREATE TABLE receipts (
     total_amount NUMERIC(12,2)  NOT NULL DEFAULT 0 CHECK (total_amount >= 0)
 );
 
--- 7. Оплаты
+-- 8. Оплаты
 CREATE TABLE payments (
     payment_id   BIGSERIAL PRIMARY KEY,
     receipt_id   BIGINT        NOT NULL REFERENCES receipts(receipt_id) ON DELETE CASCADE,
@@ -74,7 +82,7 @@ CREATE TABLE payments (
     amount       NUMERIC(12,2) NOT NULL CHECK (amount > 0)
 );
 
--- 8. Возвраты
+-- 9. Возвраты
 CREATE TABLE returns (
     return_id     BIGSERIAL PRIMARY KEY,
     receipt_id    BIGINT        NOT NULL REFERENCES receipts(receipt_id),
@@ -83,7 +91,7 @@ CREATE TABLE returns (
     created_at    TIMESTAMP     NOT NULL DEFAULT NOW()
 );
 
--- 9. Журнал аудита (152-ФЗ)
+-- 10. Журнал аудита (152-ФЗ)
 CREATE TABLE audit_log (
     log_id      BIGSERIAL PRIMARY KEY,
     table_name  TEXT        NOT NULL,
@@ -94,7 +102,7 @@ CREATE TABLE audit_log (
     changed_at  TIMESTAMP   NOT NULL DEFAULT NOW()
 );
 
--- 10. История цен (паттерн версионирования SCD Type 2)
+-- 11. История цен (паттерн версионирования SCD Type 2)
 CREATE TABLE product_price_history (
     history_id  BIGSERIAL PRIMARY KEY,
     product_id  INT           NOT NULL REFERENCES products(product_id),
