@@ -30,26 +30,30 @@
    * Назначение: Учёт рабочего времени кассира и привязка чеков к смене.
    * Ключевые атрибуты: `shift_id` (PK), `store_id` (FK), `employee_id` (FK), `open_time`, `close_time`.
    * Обоснование типов: `TIMESTAMP` для точного времени. Ограничение `CHECK` гарантирует, что время закрытия смены будет позже времени открытия.
-
-6. **receipts (Чеки)**
+    
+6. **receipt_items (Позиции чека)**
+   * Назначение: Хранение информации о конкретных товарах в чеке, их количестве и цене на момент продажи.
+   * Ключевые атрибуты: item_id (PK), receipt_id (FK), product_id (FK), quantity (CHECK > 0), price_at_sale (NUMERIC(10,2)).
+   * Обоснование типов: BIGSERIAL для ID, NUMERIC(10,2) для цены (фиксируем цену на момент продажи, чтобы изменение цены товара в будущем не искажало историю), CHECK > 0 для защиты от отрицательного количества.
+7. **receipts (Чеки)**
    * Назначение: Заголовок чека.
    * Ключевые атрибуты: `receipt_id` (PK), `shift_id` (FK), `customer_id` (FK), `created_at`, `total_amount`.
    * Обоснование типов: `BIGSERIAL` используется для ID чека, так как со временем чеков может стать очень много, и обычный `SERIAL` может переполниться.
 
-7. **payments (Оплаты)**
+8. **payments (Оплаты)**
    * Назначение: Разделение оплаты (наличные, карта). Один чек может быть оплачен разными способами.
    * Ключевые атрибуты: `payment_id` (PK), `receipt_id` (FK), `payment_type` (CHECK: cash/card), `amount` (CHECK > 0).
    * Обоснование типов: `BIGSERIAL` для `payment_id`, `VARCHAR(10)` для `payment_type` экономит место на диске,  `CHECK` гарантирует, что кассир не введет ошибочный тип оплаты, `NUMERIC(10,2)` исключает потерю копеек при расчетах.
 
-8. **returns (Возвраты)**
+9. **returns (Возвраты)**
     * Назначение: Учёт возвратов товаров по чеку.
     * Ключевые атрибуты: `return_id` (PK), `receipt_id` (FK), `reason` (причина возврата), `refund_amount`.
     * Обоснование типов:`TEXT` для поля `reason` позволяет хранить причину возврата, `NUMERIC(10,2)` для `refund_amount` строгая типизация денег,  `CHECK > 0` защищает от случайного ввода отрицательной суммы возврата.
 
 ### Классификация атрибутов:
-* Обязательные: `stores.address`, `employees.full_name`, `products.sku`, `products.name`, `products.price`, `receipts.total_amount`. Без них система не сможет корректно работать.
+* Обязательные: `stores.address`, `employees.full_name`, `products.sku`, `products.name`, `products.price`, `receipts.total_amount`, `receipt_items.quantity`, `receipt_items.price_at_sale`. Без них система не сможет корректно работать.
 * Уникальные: `products.sku`, `customers.phone`.
-* Ссылочные: `employees.store_id`, `shifts.store_id`, `shifts.employee_id`, `receipts.shift_id`, `receipts.customer_id`, `payments.receipt_id`, `returns.receipt_id`.
+* Ссылочные: `employees.store_id`, `shifts.store_id`, `shifts.employee_id`, `receipts.shift_id`, `receipts.customer_id`, `payments.receipt_id`, `returns.receipt_id`, `receipt_items.receipt_id`, `receipt_items.product_id`.
   
 ## 3. Карта данных
 
@@ -62,7 +66,7 @@
 | Склад | products | price | NUMERIC(10,2) | 99.90 | Да | Нет | Коммерческая тайна |
 | Склад | products | sku | VARCHAR(50) | SKU-123 | Да | Да | Открытые |
 | HR | employees | full_name | VARCHAR(100) | Рябинова А.Е. | Да | Нет | ПДн |
-
+| POS	| receipt_items |	price_at_sale	| NUMERIC(10,2) |	45.50 |	Да |	Нет | Коммерческая тайна |
 ## 4. Классификация данных 
 - Персональные данные: Номера телефонов клиентов (`customers.phone`), ФИО сотрудников (`employees.full_name`). 
 - Коммерческая тайна: Себестоимость и цены товаров (`products.price`), суммы (`receipts.total_amount`). 
