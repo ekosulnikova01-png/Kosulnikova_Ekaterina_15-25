@@ -29,7 +29,7 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO pos_cashier;
 
 -- Аналитик (без прямого доступа к ПДн)
 GRANT SELECT ON v_customers_anonymized TO analyst;
-GRANT SELECT ON receipts, payments, products, stores, shifts, returns, mv_daily_sales TO analyst;
+GRANT SELECT ON receipts, receipt_items, products, stores TO analyst;
 
 -- Менеджер
 GRANT SELECT, UPDATE ON products TO store_manager;
