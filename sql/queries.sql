@@ -1,24 +1,24 @@
 -- Аналитические запросы для Учета розничных продаж
 
--- Запрос 1. (CTE + JOIN)
--- Цель: ТОП-5 магазинов по выручке за последние 30 дней
-WITH store_revenue AS (
+-- Запрос 1. 
+-- Цель: Вывести ТОП-5 самых продаваемых товаров по объему выручки за последний месяц.
+
+WITH product_revenue AS (
     SELECT
-        s.store_id,
-        s.address AS store_address,
-        SUM(r.total_amount) AS total_revenue,
-        COUNT(r.receipt_id) AS receipts_count
-    FROM receipts r
-    JOIN shifts sh ON r.shift_id = sh.shift_id
-    JOIN stores s  ON sh.store_id = s.store_id
+        p.product_id,
+        p.name AS product_name,
+        SUM(ri.quantity * ri.price_at_sale) AS total_revenue,
+        SUM(ri.quantity) AS total_items_sold
+    FROM receipt_items ri
+    JOIN products p ON ri.product_id = p.product_id
+    JOIN receipts r ON ri.receipt_id = r.receipt_id
     WHERE r.created_at >= NOW() - INTERVAL '30 days'
-    GROUP BY s.store_id, s.address
+    GROUP BY p.product_id, p.name
 )
-SELECT *
-FROM store_revenue
+SELECT * 
+FROM product_revenue
 ORDER BY total_revenue DESC
 LIMIT 5;
-
 
 -- Запрос 2. (Оконные функции)
 -- Цель: Для каждого магазина вывести чеки и ранг чека по сумме внутри магазина
