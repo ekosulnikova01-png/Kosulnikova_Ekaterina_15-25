@@ -33,20 +33,19 @@ JOIN stores s  ON sh.store_id = s.store_id
 WHERE r.created_at >= NOW() - INTERVAL '7 days';
 
 
--- Запрос 3. (JOIN + GROUP BY)
--- Цель: Выручка по сотрудникам за всё время
+-- Запрос 3. Выручка по кассирам 
 SELECT
-    e.full_name,
+    e.employee_id,
     e.role,
     s.address AS store_address,
-    COUNT(r.receipt_id) AS receipts_count,
-    SUM(r.total_amount) AS total_revenue,
+    COUNT(r.receipt_id)  AS receipts_count,
+    SUM(r.total_amount)  AS total_revenue,
     ROUND(AVG(r.total_amount), 2) AS avg_receipt
 FROM employees e
-JOIN shifts sh ON e.employee_id = sh.employee_id
-JOIN stores s  ON sh.store_id = s.store_id
-JOIN receipts r ON sh.shift_id = r.shift_id
-GROUP BY e.employee_id, e.full_name, e.role, s.address
+JOIN shifts   sh ON e.employee_id = sh.employee_id
+JOIN stores   s  ON sh.store_id   = s.store_id
+JOIN receipts r  ON sh.shift_id   = r.shift_id
+GROUP BY e.employee_id, e.role, s.address
 ORDER BY total_revenue DESC;
 
 
