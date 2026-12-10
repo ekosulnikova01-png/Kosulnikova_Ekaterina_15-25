@@ -1,4 +1,4 @@
--- Базовые тестовые данные 
+-- Базовые тестовые данные
 
 -- 1. Магазины
 INSERT INTO stores (address, phone) VALUES
@@ -9,14 +9,14 @@ INSERT INTO stores (address, phone) VALUES
 
 -- 2. Сотрудники
 INSERT INTO employees (full_name, role, store_id) VALUES
-    ('Голубева Раиса',      'cashier', 1),
-    ('Березовая Елена',     'manager', 1),
-    ('Иванов Пётр',         'cashier', 2),
-    ('Смирнова Анна',       'cashier', 2),
-    ('Козлов Дмитрий',      'manager', 3),
-    ('Морозова Ольга',      'cashier', 3),
-    ('Васильев Сергей',     'cashier', 4),
-    ('Новикова Мария',      'admin',   1);
+    ('Голубева Раиса',  'cashier', 1),
+    ('Березовая Елена', 'manager', 1),
+    ('Иванов Пётр',     'cashier', 2),
+    ('Смирнова Анна',   'cashier', 2),
+    ('Козлов Дмитрий',  'manager', 3),
+    ('Морозова Ольга',  'cashier', 3),
+    ('Васильев Сергей', 'cashier', 4),
+    ('Новикова Мария',  'admin',   1);
 
 -- 3. Товары
 INSERT INTO products (sku, name, price) VALUES
@@ -56,22 +56,22 @@ INSERT INTO shifts (store_id, employee_id, open_time, close_time) VALUES
     (3, 6, NOW() - INTERVAL '5 hours', NULL),
     (4, 7, NOW() - INTERVAL '8 hours', NULL);
 
--- 7. Позиции чека 
-INSERT INTO receipt_items (receipt_id, product_id, quantity, price_at_sale) VALUES 
-(1, 1, 2, 45.50), -- 2 хлеба
-(1, 2, 1, 80.00); -- 1 молоко
-
--- 6. Чеки
+-- 6. Чеки 
 INSERT INTO receipts (shift_id, customer_id, created_at, total_amount) VALUES
-    (1, 1, NOW() - INTERVAL '2 days', 125.50),
-    (1, 2, NOW() - INTERVAL '2 days', 370.00),
-    (2, 3, NOW() - INTERVAL '20 hours', 215.00),
-    (3, 4, NOW() - INTERVAL '3 days', 450.00),
+    (1, 1,    NOW() - INTERVAL '2 days',  125.50),
+    (1, 2,    NOW() - INTERVAL '2 days',  370.00),
+    (2, 3,    NOW() - INTERVAL '20 hours',215.00),
+    (3, 4,    NOW() - INTERVAL '3 days',  450.00),
     (4, NULL, NOW() - INTERVAL '10 hours', 80.00),
-    (5, 5, NOW() - INTERVAL '3 hours', 560.00),
-    (6, 6, NOW() - INTERVAL '4 hours', 195.00);
+    (5, 5,    NOW() - INTERVAL '3 hours',  560.00),
+    (6, 6,    NOW() - INTERVAL '4 hours',  195.00);
 
--- 7. Оплаты
+-- 7. Позиции чека
+INSERT INTO receipt_items (receipt_id, product_id, quantity, price_at_sale) VALUES
+    (1, 1, 2, 45.50),
+    (1, 2, 1, 80.00);
+
+-- 8. Оплаты
 INSERT INTO payments (receipt_id, payment_type, amount) VALUES
     (1, 'card', 125.50),
     (2, 'cash', 370.00),
@@ -81,15 +81,15 @@ INSERT INTO payments (receipt_id, payment_type, amount) VALUES
     (6, 'card', 560.00),
     (7, 'cash', 195.00);
 
--- 8. Возвраты
+-- 9. Возвраты
 INSERT INTO returns (receipt_id, reason, refund_amount) VALUES
     (2, 'Истёкший срок годности', 120.00),
-    (4, 'Повреждённая упаковка', 450.00);
+    (4, 'Повреждённая упаковка',  450.00);
 
--- История цен 
+-- История цен
 INSERT INTO product_price_history (product_id, price, valid_from, valid_to)
 SELECT product_id, price, NOW() - INTERVAL '30 days', NULL
 FROM products;
 
--- Обновляем витрину
+-- Обновляем витрину 
 REFRESH MATERIALIZED VIEW mv_daily_sales;
