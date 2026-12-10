@@ -1,4 +1,4 @@
--- Учёт розничных продаж
+-- Учёт розничных продаж — DDL
 
 DROP MATERIALIZED VIEW IF EXISTS mv_daily_sales CASCADE;
 DROP VIEW IF EXISTS v_customers_anonymized CASCADE;
@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS audit_log CASCADE;
 DROP TABLE IF EXISTS product_price_history CASCADE;
 DROP TABLE IF EXISTS returns CASCADE;
 DROP TABLE IF EXISTS payments CASCADE;
+DROP TABLE IF EXISTS receipt_items CASCADE;
 DROP TABLE IF EXISTS receipts CASCADE;
 DROP TABLE IF EXISTS shifts CASCADE;
 DROP TABLE IF EXISTS customers CASCADE;
@@ -30,7 +31,7 @@ CREATE TABLE employees (
     hire_date   DATE         NOT NULL DEFAULT CURRENT_DATE
 );
 
--- 3. Товары 
+-- 3. Товары
 CREATE TABLE products (
     product_id  SERIAL PRIMARY KEY,
     sku         VARCHAR(50)   NOT NULL UNIQUE,
@@ -39,7 +40,7 @@ CREATE TABLE products (
     is_active   BOOLEAN       NOT NULL DEFAULT TRUE
 );
 
--- 4. Клиенты (ПДн — телефон)
+-- 4. Клиенты 
 CREATE TABLE customers (
     customer_id   SERIAL PRIMARY KEY,
     phone         VARCHAR(20) UNIQUE,
@@ -56,22 +57,23 @@ CREATE TABLE shifts (
     close_time  TIMESTAMP,
     CONSTRAINT chk_shift_times CHECK (close_time IS NULL OR close_time > open_time)
 );
--- 6. Позиции чека
-CREATE TABLE receipt_items (
-    item_id BIGSERIAL PRIMARY KEY,
-    receipt_id BIGINT REFERENCES receipts(receipt_id) ON DELETE CASCADE,
-    product_id INT REFERENCES products(product_id),
-    quantity INT NOT NULL CHECK (quantity > 0),
-    price_at_sale NUMERIC(10,2) NOT NULL CHECK (price_at_sale >= 0)
-);
 
--- 7. Чеки
+-- 6. Чеки 
 CREATE TABLE receipts (
     receipt_id   BIGSERIAL PRIMARY KEY,
     shift_id     INT            NOT NULL REFERENCES shifts(shift_id),
     customer_id  INT            REFERENCES customers(customer_id),
     created_at   TIMESTAMP      NOT NULL DEFAULT NOW(),
     total_amount NUMERIC(12,2)  NOT NULL DEFAULT 0 CHECK (total_amount >= 0)
+);
+
+-- 7. Позиции чека 
+CREATE TABLE receipt_items (
+    item_id       BIGSERIAL PRIMARY KEY,
+    receipt_id    BIGINT REFERENCES receipts(receipt_id) ON DELETE CASCADE,
+    product_id    INT REFERENCES products(product_id),
+    quantity      INT NOT NULL CHECK (quantity > 0),
+    price_at_sale NUMERIC(10,2) NOT NULL CHECK (price_at_sale >= 0)
 );
 
 -- 8. Оплаты
@@ -102,7 +104,7 @@ CREATE TABLE audit_log (
     changed_at  TIMESTAMP   NOT NULL DEFAULT NOW()
 );
 
--- 11. История цен (паттерн версионирования SCD Type 2)
+-- 11. История цен 
 CREATE TABLE product_price_history (
     history_id  BIGSERIAL PRIMARY KEY,
     product_id  INT           NOT NULL REFERENCES products(product_id),
@@ -113,16 +115,13 @@ CREATE TABLE product_price_history (
         CHECK (valid_to IS NULL OR valid_to > valid_from)
 );
 
--- ИНДЕКСЫ (минимум 3 B-tree)
-CREATE INDEX idx_receipts_shift_id     ON receipts(shift_id);
-CREATE INDEX idx_receipts_created_at   ON receipts(created_at);
-CREATE INDEX idx_receipts_customer_id  ON receipts(customer_id);
-CREATE INDEX idx_payments_receipt      ON payments(receipt_id);
-CREATE INDEX idx_returns_receipt       ON returns(receipt_id);
-CREATE INDEX idx_shifts_store_employee ON shifts(store_id, employee_id);
-CREATE INDEX idx_price_hist_product    ON product_price_history(product_id, valid_from);
+-- ИНДЕКСЫ: оставлены только 3, реально используемые в EXPLAIN.
 
--- VIEW: обезличенные клиенты (для аналитиков, 152-ФЗ)
+CREATE INDEX idx_receipts_created_at  ON receipts(created_at);
+CREATE INDEX idx_receipts_shift_id    ON receipts(shift_id);
+CREATE INDEX idx_receipts_customer_id ON receipts(customer_id);
+
+-- VIEW: обезличенные клиенты (152-ФЗ)
 CREATE OR REPLACE VIEW v_customers_anonymized AS
 SELECT
     customer_id,
