@@ -34,7 +34,7 @@ WHERE r.created_at >= NOW() - INTERVAL '7 days';
 
 
 -- Запрос 3. (JOIN + GROUP BY)
--- Цель: Выручка по сотрудникам (кассирам) за всё время
+-- Цель: Выручка по сотрудникам за всё время
 SELECT
     e.full_name,
     e.role,
@@ -52,12 +52,7 @@ ORDER BY total_revenue DESC;
 
 -- Запрос 4. MATERIALIZED VIEW
 -- Цель: Создать витрину ежедневной выручки по магазинам
--- (для отдела аналитики / маркетинга)
 
--- Если представление уже создано в schema.sql — сначала удаляем
-DROP MATERIALIZED VIEW IF EXISTS mv_daily_sales;
-
-CREATE MATERIALIZED VIEW mv_daily_sales AS
 SELECT
     s.store_id,
     s.address AS store_address,
