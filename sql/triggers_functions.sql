@@ -1,7 +1,6 @@
--- ЭТАП 4. СЕРВЕРНЫЙ КОД: ФУНКЦИИ, ПРОЦЕДУРЫ, ТРИГГЕРЫ
+-- ЭТАП 4. Серверный код: функции, процедуры, триггеры
 
--- 1. Функция: уровень лояльности клиента по среднему чеку
--- Принимает ID клиента, считает его средний чек и возвращает статус.
+-- 1. Функция(уровень лояльности клиента по среднему чеку)
 CREATE OR REPLACE FUNCTION get_customer_loyalty_level(p_customer_id INT)
 RETURNS VARCHAR AS $$
 DECLARE
@@ -24,18 +23,39 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Пример: SELECT get_customer_loyalty_level(1);
+
+-- 2. Триггер BEFORE(защита от некорректной суммы чека)
+-- Срабатывает при INSERT/UPDATE receipts, отменяет операцию при отрицательной сумме.
+CREATE OR REPLACE FUNCTION check_sale_price()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.total_amount < 0 THEN
+        RAISE EXCEPTION
+            'Сумма чека не может быть отрицательной: %', NEW.total_amount
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    -- Дополнительная защита: скидка не может превышать 50% от суммы позиций
+    -- здесь упрощённая проверка на sanity — только отрицательные значения
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_check_sale_price ON receipts;
+CREATE TRIGGER trg_check_sale_price
+BEFORE INSERT OR UPDATE ON receipts
+FOR EACH ROW
+EXECUTE FUNCTION check_sale_price();
 
 
--- 2. Триггер: Автоматическое начисление бонусов клиенту при покупке
--- Срабатывает после добавления нового чека (AFTER INSERT ON receipts)
+-- 3. Триггер AFTER(начисление бонусов клиенту)
 CREATE OR REPLACE FUNCTION add_bonus_points()
 RETURNS TRIGGER AS $$
 DECLARE
     v_bonus_amount INT;
 BEGIN
     IF NEW.customer_id IS NOT NULL THEN
-        v_bonus_amount := ROUND(NEW.total_amount * 0.05);  -- 5% бонусами
+        v_bonus_amount := ROUND(NEW.total_amount * 0.05);
         UPDATE customers
         SET bonus_points = bonus_points + v_bonus_amount
         WHERE customer_id = NEW.customer_id;
@@ -51,7 +71,7 @@ FOR EACH ROW
 EXECUTE FUNCTION add_bonus_points();
 
 
--- 3. Триггер аудита изменений клиентов (152-ФЗ)
+-- 4. Триггер аудита изменений клиентов (152-ФЗ)
 CREATE OR REPLACE FUNCTION audit_customers_changes()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -61,7 +81,9 @@ BEGIN
         RETURN OLD;
     ELSIF TG_OP = 'UPDATE' THEN
         INSERT INTO audit_log(table_name, operation, old_data, new_data, changed_by)
-        VALUES ('customers', 'UPDATE', row_to_json(OLD)::jsonb, row_to_json(NEW)::jsonb, current_user);
+        VALUES ('customers', 'UPDATE',
+                row_to_json(OLD)::jsonb, row_to_json(NEW)::jsonb,
+                current_user);
         RETURN NEW;
     END IF;
     RETURN NULL;
@@ -74,6 +96,6 @@ AFTER UPDATE OR DELETE ON customers
 FOR EACH ROW
 EXECUTE FUNCTION audit_customers_changes();
 
--- Демонстрация:
+-- Демонстрация аудита:
 -- UPDATE customers SET bonus_points = 500 WHERE customer_id = 1;
 -- SELECT * FROM audit_log;
