@@ -13,6 +13,7 @@ from typing import Any, Optional
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 import random
+from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
@@ -198,8 +199,10 @@ def update_product_price(product_id: int, new_price: float) -> bool:
 
 
 # 4. Выгрузка MATERIALIZED VIEW → pandas → CSV
-def export_mv_to_csv(output_path: str = "mv_daily_sales.csv") -> pd.DataFrame:
+def export_mv_to_csv(output_path: str | None = None) -> pd.DataFrame:
     """Выгружает витрину mv_daily_sales в pandas и CSV."""
+    if output_path is None:
+        output_path = str(Path(__file__).parent / "mv_daily_sales.csv")
     sql = """
         SELECT store_id, store_address, sale_date,
                receipts_count, total_revenue, avg_receipt
@@ -379,7 +382,7 @@ def main():
     update_product_price(1, 49.90)
 
     print("\n--- 4. Выгрузка MATERIALIZED VIEW ---")
-    df = export_mv_to_csv("/home/workdir/artifacts/python/mv_daily_sales.csv")
+    df = export_mv_to_csv()
     print(df.head(5).to_string(index=False))
 
     print("\n--- 5. Batch-загрузка товаров ---")
